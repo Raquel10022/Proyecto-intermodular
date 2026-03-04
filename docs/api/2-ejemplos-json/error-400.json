@@ -1,0 +1,9 @@
+{
+  "error": "Datos de entrada inválidos",
+  "detalles": [
+    {
+      "campo": "fecha_hora",
+      "mensaje": "La fecha y hora de la cita debe ser posterior a la fecha actual"
+    }
+  ]
+}

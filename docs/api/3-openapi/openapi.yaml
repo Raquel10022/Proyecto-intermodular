@@ -1,0 +1,320 @@
+openapi: 3.0.0
+info:
+  title: API Sistema de Reserva de Citas Médicas
+  version: 1.0.0
+  description: API REST para gestionar la reserva de citas médicas. Permite a los pacientes crear, consultar, modificar y cancelar sus citas.
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Servidor de desarrollo local
+paths:
+  /citas:
+    get:
+      summary: Listar citas del paciente
+      description: Devuelve todas las citas médicas del paciente autenticado, ordenadas por fecha.
+      responses:
+        '200':
+          description: Lista de citas obtenida correctamente.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Cita'
+        '401':
+          description: No autorizado. El paciente no está autenticado.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: Unauthorized
+        '500':
+          description: Error interno del servidor.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: Internal server error
+
+    post:
+      summary: Crear una nueva cita médica
+      description: >
+        El frontend envía los datos de la nueva cita. El backend asigna automáticamente
+        el paciente_id desde el token, el estado inicial "pendiente" y los timestamps.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CitaInput'
+            example:
+              consulta_id: 3
+              fecha_hora: "2026-03-20T10:30:00Z"
+              motivo: "Revisión anual y control de tensión arterial"
+      responses:
+        '201':
+          description: Cita creada correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cita'
+        '400':
+          description: Datos de entrada inválidos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: No autorizado. El paciente no está autenticado.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: Unauthorized
+        '409':
+          description: Conflicto. Ya existe una cita confirmada para esa consulta en esa fecha y hora.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: Ya existe una cita para esa consulta en esa fecha y hora
+        '500':
+          description: Error interno del servidor.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: Internal server error
+
+  /citas/{id}:
+    get:
+      summary: Obtener una cita por ID
+      description: Devuelve el detalle completo de una cita médica concreta del paciente autenticado.
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+            format: int64
+          required: true
+          description: ID de la cita a consultar.
+      responses:
+        '200':
+          description: Cita encontrada correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cita'
+        '401':
+          description: No autorizado. El paciente no está autenticado.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: Unauthorized
+        '404':
+          description: Cita no encontrada o no pertenece al paciente autenticado.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: Cita no encontrada
+        '500':
+          description: Error interno del servidor.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: Internal server error
+
+    patch:
+      summary: Cancelar una cita
+      description: >
+        Permite al paciente cancelar una cita pendiente o confirmada.
+        Solo se permite cambiar el estado a "cancelada".
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+            format: int64
+          required: true
+          description: ID de la cita a cancelar.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CitaEstadoInput'
+            example:
+              estado: "cancelada"
+      responses:
+        '200':
+          description: Cita cancelada correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cita'
+        '400':
+          description: Operación no permitida (ej. intentar cancelar una cita ya cancelada).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: No autorizado. El paciente no está autenticado.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: Unauthorized
+        '404':
+          description: Cita no encontrada o no pertenece al paciente autenticado.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: Cita no encontrada
+        '500':
+          description: Error interno del servidor.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: Internal server error
+
+components:
+  schemas:
+
+    Cita:
+      type: object
+      description: Modelo completo de una cita médica devuelto por el servidor.
+      properties:
+        id:
+          type: integer
+          description: Identificador único generado por la BBDD.
+          example: 47
+        paciente_id:
+          type: integer
+          description: ID del paciente autenticado.
+          example: 12
+        consulta_id:
+          type: integer
+          description: ID de la consulta/especialidad reservada.
+          example: 3
+        consulta_nombre:
+          type: string
+          description: Nombre de la especialidad obtenido por JOIN con la tabla consultas.
+          example: Medicina General
+        fecha_hora:
+          type: string
+          format: date-time
+          description: Fecha y hora de la cita en formato ISO 8601.
+          example: "2026-03-20T10:30:00Z"
+        motivo:
+          type: string
+          description: Motivo de la consulta indicado por el paciente.
+          example: Revisión anual y control de tensión arterial
+        estado:
+          type: string
+          enum: [pendiente, confirmada, cancelada]
+          description: Estado actual de la cita.
+          example: pendiente
+        creado_en:
+          type: string
+          format: date-time
+          description: Timestamp de creación generado automáticamente por la BBDD.
+          example: "2026-02-24T09:15:00Z"
+        actualizado_en:
+          type: string
+          format: date-time
+          description: Timestamp de última modificación generado automáticamente por la BBDD.
+          example: "2026-02-24T09:15:00Z"
+
+    CitaInput:
+      type: object
+      description: Datos que envía el frontend para crear una cita (sin campos auto-generados por el backend).
+      required:
+        - consulta_id
+        - fecha_hora
+        - motivo
+      properties:
+        consulta_id:
+          type: integer
+          minimum: 1
+          description: ID de la consulta/especialidad a reservar.
+          example: 3
+        fecha_hora:
+          type: string
+          format: date-time
+          description: Fecha y hora deseada para la cita. Debe ser una fecha futura.
+          example: "2026-03-20T10:30:00Z"
+        motivo:
+          type: string
+          minLength: 5
+          maxLength: 500
+          description: Motivo de la consulta médica.
+          example: Revisión anual y control de tensión arterial
+
+    CitaEstadoInput:
+      type: object
+      description: Datos para actualizar el estado de una cita (solo cancelar).
+      required:
+        - estado
+      properties:
+        estado:
+          type: string
+          enum: [cancelada]
+          description: Nuevo estado de la cita. Solo se permite cancelar.
+          example: cancelada
+
+    Error:
+      type: object
+      description: Respuesta genérica de error con detalle de los campos afectados.
+      properties:
+        error:
+          type: string
+          example: Datos de entrada inválidos
+        detalles:
+          type: array
+          items:
+            type: object
+            properties:
+              campo:
+                type: string
+                example: fecha_hora
+              mensaje:
+                type: string
+                example: La fecha y hora de la cita debe ser posterior a la fecha actual

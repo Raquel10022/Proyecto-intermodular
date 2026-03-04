@@ -1,0 +1,13 @@
+[
+  {
+    "id": 47,
+    "paciente_id": 12,
+    "consulta_id": 3,
+    "consulta_nombre": "Medicina General",
+    "fecha_hora": "2026-03-20T10:30:00Z",
+    "motivo": "Revisión anual y control de tensión arterial",
+    "estado": "pendiente",
+    "creado_en": "2026-02-24T09:15:00Z",
+    "actualizado_en": "2026-02-24T09:15:00Z"
+  }
+]
